@@ -1,0 +1,31 @@
+{
+  "usuario": {
+    "nombre": "Mateo",
+    "rol": "Software Developer SENA",
+    "ubicacion": "Armenia, Quindío",
+    "config": {
+      "api_key_clima": "6333b18bfa9de2e2728f23eaed2214d1",
+      "idioma": "es",
+      "unidades": "metric"
+    }
+  },
+  "proyectos": {
+    "VolticFit": {
+      "stack": ["Angular", "Spring Boot"],
+      "prioridad": "Alta",
+      "descripcion": "Plataforma de fitness con microservicios"
+    },
+    "Vigor Motors": {
+      "stack": ["Java", "Spring Boot", "MySQL"],
+      "prioridad": "Alta",
+      "descripcion": "Backend de concesionario con seguridad JWT"
+    }
+  },
+  "agenda_monstruosa": [
+    {
+      "tarea": "Revisar controladores de Vigor Motors",
+      "fecha": "2026-04-23",
+      "estado": "pendiente"
+    }
+  ]
+}

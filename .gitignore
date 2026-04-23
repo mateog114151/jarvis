@@ -1,0 +1,5 @@
+# Ignore secrets and venvs in this project
+credentials.json
+token.json
+.venv/
+venv/

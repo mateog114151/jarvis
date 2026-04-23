@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Jarvis — Panel de Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f7fa; color: #333; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 12px; }
+    .card { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.05); min-height: 220px; }
+    h2 { font-size: 16px; margin: 6px 0 12px; }
+    textarea { width: 100%; height: 200px; font-family: monospace; font-size: 12px; }
+    input, button { padding: 8px; font-size: 12px; }
+    .section { margin-bottom: 12px; }
+    .note { font-size: 11px; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div class="card" id="code-editor">
+      <h2>Editor de Código</h2>
+      <div class="section">
+        <label>Ruta de código (relativa a workspace/code): </label>
+        <input type="text" id="code-path" value="example.py"/>
+        <button onclick="loadCode()">Cargar</button>
+        <button onclick="syntaxCheck()">Verificar sintaxis</button>
+      </div>
+      <textarea id="code-area" spellcheck="false"></textarea>
+      <div class="section">
+        <button onclick="saveCode()">Guardar</button>
+      </div>
+      <pre id="syntax-output" class="note"></pre>
+    </div>
+    <div class="card" id="agenda-panel">
+      <h2>Agenda</h2>
+      <div id="agenda-list"></div>
+      <div class="section">
+        <input type="text" id="agenda-title" placeholder="Título"/>
+        <input type="text" id="agenda-due" placeholder="Due (YYYY-MM-DD)"/>
+        <button onclick="addAgenda()">Añadir</button>
+      </div>
+    </div>
+    <div class="card" id="jarvis-panel">
+      <h2>Jarvis</h2>
+      <div id="jarvis-chat" style="height:150px; overflow:auto; border:1px solid #eee; padding:6px;"></div>
+      <div class="section">
+        <input type="text" id="jarvis-input" placeholder="Escribe un mensaje..." style="width:70%"/>
+        <select id="jarvis-tone">
+          <option value="neutral">Neutral</option>
+          <option value="friendly">Amigable</option>
+          <option value="formal">Formal</option>
+          <option value="playful">Playful</option>
+        </select>
+        <button onclick="sendJarvis()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadCode(){
+      const path = document.getElementById('code-path').value;
+      const r = await fetch('/load-code?path=' + encodeURIComponent(path));
+      const data = await r.json();
+      if(data.ok){
+        document.getElementById('code-area').value = data.content;
+        document.getElementById('syntax-output').textContent = '';
+      } else {
+        alert(data.error || 'Error cargando código');
+      }
+    }
+    async function saveCode(){
+      const path = document.getElementById('code-path').value;
+      const content = document.getElementById('code-area').value;
+      const r = await fetch('/save-code', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path: path, content: content})});
+      const data = await r.json();
+      alert(data.ok ? 'Guardado' : 'Error');
+    }
+    async function syntaxCheck(){
+      const path = document.getElementById('code-path').value;
+      const r = await fetch('/syntax-check', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path: path})});
+      const data = await r.json();
+      const out = document.getElementById('syntax-output');
+      if(data.ok){ out.textContent = data.message; out.style.color='green'; }
+      else { out.textContent = data.error; out.style.color='red'; }
+    }
+    async function loadAgenda(){
+      const r = await fetch('/agenda');
+      const data = await r.json();
+      const list = document.getElementById('agenda-list');
+      list.innerHTML = '';
+      (data.agenda || []).forEach((it, idx)=>{
+        const el = document.createElement('div');
+        el.textContent = (idx+1) + '. ' + (it.title || it.text || 'item') + ' (' + (it.due || it.date || '') + ')';
+        list.appendChild(el);
+      });
+    }
+    async function addAgenda(){
+      const title = document.getElementById('agenda-title').value;
+      const due = document.getElementById('agenda-due').value;
+      const r = await fetch('/agenda', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title, due})});
+      await loadAgenda();
+    }
+    async function loadNotes(){
+      const r = await fetch('/notes');
+      const data = await r.json();
+      // a simple in-page area could be added; omitted for brevity
+    }
+    async function sendJarvis(){
+      const text = document.getElementById('jarvis-input').value;
+      const tone = document.getElementById('jarvis-tone').value;
+      const r = await fetch('/jarvis', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, tone})});
+      const data = await r.json();
+      const chat = document.getElementById('jarvis-chat');
+      chat.innerHTML += '<div><b>You:</b> ' + text + '</div>';
+      chat.innerHTML += '<div><b>Jarvis:</b> ' + (data.response || '') + '</div>';
+      chat.scrollTop = chat.scrollHeight;
+      document.getElementById('jarvis-input').value = '';
+    }
+    // Initialize
+    loadAgenda();
+  </script>
+</body>
+</html>
